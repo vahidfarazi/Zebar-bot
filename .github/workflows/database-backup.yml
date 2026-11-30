@@ -1,0 +1,65 @@
+name: Daily PostgreSQL backup
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Every day at 23:30 UTC (03:00 Asia/Tehran)
+    - cron: "30 23 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: database-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check required secrets
+        env:
+          DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
+        run: |
+          set -euo pipefail
+          for name in DATABASE_URL R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_BUCKET BACKUP_ENCRYPTION_KEY; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Missing required GitHub secret for ${name}"
+              exit 1
+            fi
+          done
+
+      - name: Create PostgreSQL dump
+        env:
+          DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/azarakhsh-backup"
+          docker run --rm \
+            -e DATABASE_URL \
+            -v "$RUNNER_TEMP/azarakhsh-backup:/backup" \
+            postgres:17-alpine \
+            sh -lc 'pg_dump "$DATABASE_URL" --format=custom --no-owner --no-acl --file=/backup/azarakhsh.dump'
+          test -s "$RUNNER_TEMP/azarakhsh-backup/azarakhsh.dump"
+
+      - name: Encrypt and upload to Cloudflare R2
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check boto3 cryptography
+          python scripts/backup_database_to_r2.py "$RUNNER_TEMP/azarakhsh-backup/azarakhsh.dump"
+
+      - name: Remove temporary plaintext dump
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/azarakhsh-backup"
