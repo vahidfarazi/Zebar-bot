@@ -18,7 +18,9 @@ from database import (
 # ----------------------------------
 
 def get_current_time() -> datetime:
-    return datetime.now()
+    # Use Iran local time regardless of the hosting server's timezone.
+    # Keep datetime naive for compatibility with existing code.
+    return datetime.now(ZoneInfo("Asia/Tehran")).replace(tzinfo=None)
 
 
 def get_current_date() -> str:
