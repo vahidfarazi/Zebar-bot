@@ -5,6 +5,7 @@ Central working hours and request availability manager.
 """
 
 from datetime import datetime, time
+from zoneinfo import ZoneInfo
 
 from database import (
     is_holiday as db_is_holiday,
@@ -17,7 +18,9 @@ from database import (
 # ----------------------------------
 
 def get_current_time() -> datetime:
-    return datetime.now()
+    # Use Iran local time regardless of the hosting server's timezone.
+    # Keep datetime naive for compatibility with existing code.
+    return datetime.now(ZoneInfo("Asia/Tehran")).replace(tzinfo=None)
 
 
 def get_current_date() -> str:
@@ -125,18 +128,14 @@ def get_work_status() -> str:
     if not system_enabled():
         return "DISABLED"
 
-
     if is_holiday():
         return "HOLIDAY"
-
 
     if not is_working_day():
         return "WEEKEND"
 
-
     if not is_working_time():
         return "OUTSIDE"
-
 
     return "WORKING"
 
@@ -219,13 +218,11 @@ def availability_message() -> str:
 
     status = get_work_status()
 
-
     if status == "DISABLED":
 
         return (
             "⛔ سامانه موقتاً غیرفعال است."
         )
-
 
     if status == "OUTSIDE":
 
@@ -237,7 +234,6 @@ def availability_message() -> str:
             "✅ اکنون فقط امکان پیگیری درخواست وجود دارد."
         )
 
-
     if status == "WEEKEND":
 
         return (
@@ -248,7 +244,6 @@ def availability_message() -> str:
             "✅ اکنون فقط امکان پیگیری درخواست وجود دارد."
         )
 
-
     if status == "HOLIDAY":
 
         return (
@@ -258,7 +253,6 @@ def availability_message() -> str:
             "لطفاً در ساعات اداری دوباره تلاش کنید.\n\n"
             "✅ اکنون فقط امکان پیگیری درخواست وجود دارد."
         )
-
 
     return (
         "🟢 سامانه آماده ثبت درخواست است."
@@ -280,3 +274,4 @@ def calculate_sla(
         ).total_seconds()
         // 60
     )
+
