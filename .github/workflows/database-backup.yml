@@ -24,14 +24,12 @@ jobs:
       - name: Check required secrets
         env:
           DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
-          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
-          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          GOOGLE_DRIVE_WEBHOOK_URL: ${{ secrets.GOOGLE_DRIVE_WEBHOOK_URL }}
+          GOOGLE_DRIVE_WEBHOOK_TOKEN: ${{ secrets.GOOGLE_DRIVE_WEBHOOK_TOKEN }}
           BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
         run: |
           set -euo pipefail
-          for name in DATABASE_URL R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_BUCKET BACKUP_ENCRYPTION_KEY; do
+          for name in DATABASE_URL GOOGLE_DRIVE_WEBHOOK_URL GOOGLE_DRIVE_WEBHOOK_TOKEN BACKUP_ENCRYPTION_KEY; do
             if [ -z "${!name:-}" ]; then
               echo "::error::Missing required GitHub secret for ${name}"
               exit 1
@@ -51,17 +49,15 @@ jobs:
             sh -lc 'pg_dump "$DATABASE_URL" --format=custom --no-owner --no-acl --file=/backup/azarakhsh.dump'
           test -s "$RUNNER_TEMP/azarakhsh-backup/azarakhsh.dump"
 
-      - name: Encrypt and upload to Cloudflare R2
+      - name: Encrypt and upload to Google Drive
         env:
-          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
-          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          GOOGLE_DRIVE_WEBHOOK_URL: ${{ secrets.GOOGLE_DRIVE_WEBHOOK_URL }}
+          GOOGLE_DRIVE_WEBHOOK_TOKEN: ${{ secrets.GOOGLE_DRIVE_WEBHOOK_TOKEN }}
           BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
         run: |
           set -euo pipefail
-          python -m pip install --disable-pip-version-check boto3 cryptography
-          python scripts/backup_database_to_r2.py "$RUNNER_TEMP/azarakhsh-backup/azarakhsh.dump"
+          python -m pip install --disable-pip-version-check cryptography requests
+          python scripts/backup_database_to_drive.py "$RUNNER_TEMP/azarakhsh-backup/azarakhsh.dump"
 
       - name: Remove temporary plaintext dump
         if: always()
