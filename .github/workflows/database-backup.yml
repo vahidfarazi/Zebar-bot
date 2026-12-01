@@ -45,7 +45,7 @@ jobs:
           docker run --rm \
             -e DATABASE_URL \
             -v "$RUNNER_TEMP/azarakhsh-backup:/backup" \
-            postgres:17-alpine \
+            postgres:18-alpine \
             sh -lc 'pg_dump "$DATABASE_URL" --format=custom --no-owner --no-acl --file=/backup/azarakhsh.dump'
           test -s "$RUNNER_TEMP/azarakhsh-backup/azarakhsh.dump"
 
