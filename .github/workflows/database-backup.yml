@@ -3,8 +3,8 @@ name: Azarakhsh PostgreSQL backup
 on:
   workflow_dispatch:
   schedule:
-    # Every 3 days at 23:30 UTC (03:00 Asia/Tehran)
-    - cron: "30 23 */3 * *"
+    # Approximately every 5 days at 23:30 UTC (03:00 Asia/Tehran)
+    - cron: "30 23 */5 * *"
 
 permissions:
   contents: read
