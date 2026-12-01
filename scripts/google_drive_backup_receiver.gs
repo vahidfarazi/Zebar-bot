@@ -39,8 +39,8 @@ function doPost(e) {
     }
 
     const encoded = String(payload.content_base64 || "");
-    if (!encoded || encoded.length > 55 * 1024 * 1024) {
-      return jsonResponse_({ ok: false, error: "Backup payload is empty or too large (limit approximately 40 MB)" });
+    if (!encoded || encoded.length > 45 * 1024 * 1024) {
+      return jsonResponse_({ ok: false, error: "Backup payload is empty or too large (limit approximately 33 MB)" });
     }
 
     const folder = DriveApp.getFolderById(folderId);
