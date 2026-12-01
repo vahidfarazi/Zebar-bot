@@ -33,7 +33,7 @@ function doPost(e) {
     }
 
     const filename = String(payload.filename || "");
-    const validName = /^azarakhsh-postgresql-\\d{4}-\\d{2}-\\d{2}T\\d{2}-\\d{2}-\\d{2}Z\\.dump\\.enc$/;
+    const validName = /^azarakhsh-postgresql-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}Z\.dump\.enc$/;
     if (!validName.test(filename)) {
       return jsonResponse_({ ok: false, error: "Invalid backup filename" });
     }
